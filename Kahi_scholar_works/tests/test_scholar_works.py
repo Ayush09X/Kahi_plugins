@@ -425,3 +425,45 @@ def test_parser_recovers_from_empty_author_field():
         author["full_name"]
         for author in entry["authors"]
     ] == ["Jane Doe"]
+
+def test_bibtex_author_remains_without_id():
+    record = {
+        "bibtex": "@article{test, author={Doe, Jane}}",
+        "profiles": {"Jane Doe": "profile:1"},
+    }
+
+    entry = parser_module.parse_scholar(
+        record, empty_work()
+    )
+
+    assert entry["authors"][0]["full_name"] == "Jane Doe"
+    assert entry["authors"][0]["id"] == ""
+    assert entry["authors"][0]["external_ids"] == []
+
+def test_bibtex_author_skips_database_matching():
+    record = scholar_record(
+        doi="",
+        cid="",
+        author="",
+        abstract="",
+        bibtex="@article{test, author={Doe, Jane}}",
+    )
+
+    db = MagicMock()
+    collection = MagicMock()
+
+    db["person"].find_one.return_value = {
+        "_id": ObjectId(),
+        "full_name": "Jane Doe",
+        "external_ids": [],
+    }
+
+    with patch.object(parser_module, "lang_poll", return_value="en"):
+        process_module.process_one_insert(
+            record, db, collection, empty_work(), None
+        )
+
+    stored = collection.insert_one.call_args.args[0]
+
+    assert stored["authors"][0]["id"] == ""
+    db["person"].find_one.assert_not_called()

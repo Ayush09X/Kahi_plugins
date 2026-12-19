@@ -178,6 +178,7 @@ def parse_scholar(
     if include_authors and not full_name_list:
         for author in extract_bibtex_authors(reg.get("bibtex")):
             entry["authors"].append({
+                "id": "",
                 "full_name": normalize_dashes(author),
                 "affiliations": [],
                 "external_ids": [],
