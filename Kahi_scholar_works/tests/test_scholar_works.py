@@ -389,3 +389,39 @@ def test_parser_normalizes_dashes_in_author_names():
     with patch.object(parser_module, "lang_poll", return_value="en"):
         entry = parser_module.parse_scholar(record, empty_work())
     assert [a["full_name"] for a in entry["authors"]] == ["A Alonso Herrero", "Adalira Saenz Ludlow", "Juan Perez"]
+
+
+def test_parser_extracts_authors_from_bibtex():
+    record = {
+        "bibtex": (
+            "@article{test, "
+            "author={Doe, Jane and Smith, John}}"
+        )
+    }
+
+    entry = parser_module.parse_scholar(
+        record, empty_work()
+    )
+
+    assert [
+        author["full_name"]
+        for author in entry["authors"]
+    ] == ["Jane Doe", "John Smith"]
+
+
+def test_parser_recovers_from_empty_author_field():
+    record = {
+        "author": "",
+        "bibtex": (
+            "@article{test, author={Doe, Jane}}"
+        )
+    }
+
+    entry = parser_module.parse_scholar(
+        record, empty_work()
+    )
+
+    assert [
+        author["full_name"]
+        for author in entry["authors"]
+    ] == ["Jane Doe"]
